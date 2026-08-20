@@ -1,46 +1,33 @@
-# Secrets — never commit
+# API Keys - NEVER commit these
 .env
-ai_film_studio/.env
 
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.Python
-*.egg-info/
-dist/
-build/
-.eggs/
-*.egg
-venv/
-.venv/
-env/
-ENV/
-
-# Generated output (large binary files)
-ai_film_studio/output/
-output/
-*.mp4
-*.mp3
-*.wav
-*.png
-*.jpg
-*.jpeg
+# Large output files (videos, audio)
+output/final/*.mp4
+output/final/*.mp3
+output/final/real_videos/
+output/final/enhanced_scenes/
+output/final/videos/
+output/final/audio/*.mp3
+output/final/audio/*.wav
+output/final/audio/*.txt
+output/final/film_no_audio.mp4
+output/final/audio_mix.mp4
+output/final/cinematic_final.mp4
+output/final/real_final_film.mp4
+output/final/final_film.mp4
 
 # Log files
 *.log
-*.pid
+output/**/*.log
 
-# OS
-.DS_Store
-Thumbs.db
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
 
 # IDE
 .vscode/
 .idea/
 *.swp
-
-# Large media files at root
-*.pdf
-*.mp4
+*.swo

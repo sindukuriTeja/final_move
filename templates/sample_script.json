@@ -1,0 +1,74 @@
+{
+  "title": "My AI Film",
+  "description": "A cinematic short film created with AI Film Studio",
+  "settings": {
+    "aspect_ratio": "16:9",
+    "resolution": "1920x1080",
+    "fps": 24,
+    "total_duration_target": 30,
+    "mood": "dramatic and atmospheric",
+    "style": "cinematic, photorealistic, dramatic lighting"
+  },
+  "scenes": [
+    {
+      "number": 1,
+      "visual_prompt": "A lone figure standing on a cliff edge at sunset, overlooking a vast ocean with dramatic storm clouds gathering on the horizon, golden hour lighting",
+      "motion_prompt": "Slow cinematic dolly forward, gentle camera movement, clouds moving dramatically, waves crashing below, wind blowing through the figure's hair",
+      "narration": "In the beginning, there was only silence. The kind of silence that stretches across eternity.",
+      "duration": 5,
+      "mood": "contemplative, vast, lonely",
+      "camera_angle": "wide establishing shot",
+      "negative_prompt": "cartoon, animation, low quality, blurry, deformed"
+    },
+    {
+      "number": 2,
+      "visual_prompt": "Close-up of weathered hands holding an old photograph, warm candlelight illuminating the scene, shallow depth of field, bokeh background",
+      "motion_prompt": "Slow zoom in on the photograph, subtle hand tremor, candlelight flickering, dust particles floating in the light",
+      "dialogue": [
+        {
+          "speaker": "Elder",
+          "text": "This was taken the day everything changed. Remember?"
+        }
+      ],
+      "duration": 5,
+      "mood": "nostalgic, intimate, warm",
+      "camera_angle": "extreme close-up",
+      "negative_prompt": "cartoon, animation, low quality, blurry"
+    },
+    {
+      "number": 3,
+      "visual_prompt": "A mysterious ancient temple ruins overgrown with vines, moonlight streaming through broken columns, ethereal mist on the ground, cinematic composition",
+      "motion_prompt": "Slow tracking shot moving through the ruins, mist drifting slowly, moonlight shifting through the clouds, fireflies appearing",
+      "voiceover": "They said the temple held answers to questions we were never meant to ask.",
+      "duration": 5,
+      "mood": "mysterious, ancient, otherworldly",
+      "camera_angle": "tracking shot through ruins",
+      "negative_prompt": "cartoon, animation, low quality, blurry, modern buildings"
+    },
+    {
+      "number": 4,
+      "visual_prompt": "A young woman's face illuminated by blue light from a glowing artifact in her hands, tears in her eyes, rain falling around her, dramatic side lighting",
+      "motion_prompt": "Slow push in on her face, the artifact pulsing with light, rain droplets falling, her expression shifting from fear to determination",
+      "dialogue": [
+        {
+          "speaker": "Hero",
+          "text": "I understand now. It was never about the power. It was about the choice."
+        }
+      ],
+      "duration": 5,
+      "mood": "emotional, transformative, powerful",
+      "camera_angle": "medium close-up",
+      "negative_prompt": "cartoon, animation, low quality, blurry, deformed face"
+    },
+    {
+      "number": 5,
+      "visual_prompt": "Epic wide shot of a massive explosion of light erupting from the temple, sending shockwaves through the landscape, silhouettes of figures running, cinematic scale",
+      "motion_prompt": "Dynamic camera pull back revealing the full scale, light expanding outward, debris flying, ground shaking, epic slow motion",
+      "narration": "And in that moment, the world was reborn. Not through destruction, but through the courage to let go.",
+      "duration": 5,
+      "mood": "epic, climactic, transcendent",
+      "camera_angle": "extreme wide aerial shot",
+      "negative_prompt": "cartoon, animation, low quality, blurry"
+    }
+  ]
+}

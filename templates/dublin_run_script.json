@@ -1,0 +1,54 @@
+{
+  "title": "Dublin Run",
+  "description": "Five original cartoon heroes run, react, and talk together through Dublin as one team.",
+  "settings": {"aspect_ratio": "16:9", "resolution": "1920x1080", "fps": 24, "total_duration_target": 23},
+  "voice_map": {
+    "G-Crab": "IKne3meq5aSn9XLyUdCD",
+    "Red Crab": "SOYHLrjzK2X1ezoPC6cr",
+    "Purple Blob": "hpp4J3VqNfWAUOO0d1Us",
+    "Blue Alien": "cgSgspJ2msm6clMCkdW9",
+    "Star Crab": "TX3LPaxmHKxFdv7VOQHJ"
+  },
+  "scenes": [
+    {
+      "scene_number": 1,
+      "character_images": ["output/images/characters/character_1_1.png", "output/images/characters/character_2_1.png", "output/images/characters/character_3_1.png", "output/images/characters/character_4_1.png", "output/images/characters/character_5_1.png"],
+      "visual_prompt": "Cinematic wide tracking shot in Dublin, Ireland near Temple Bar: all five colorful original cartoon superhero characters run together side by side as a close team on a wet cobblestone street. The group includes the green G-emblem cape leader crab, red crab with spiky black hair, worried purple blob with red claws, friendly blue alien in a red tunic with red claws, and cheerful yellow star-shaped crab. Preserve every supplied character design; show all five together, not isolated.",
+      "motion_prompt": "All five characters run forward together as one group, arms and claws pumping, capes and tunic flowing, with coordinated energetic team movement. The green leader turns toward the red crab; the red crab struggles but stays beside the team; the star crab encourages them. Show clear natural mouth opening and visible lip movement on the speaking characters as they talk to each other while running; cinematic side tracking camera.",
+      "dialogue": [{"speaker": "G-Crab", "text": "Run slow! Everyone, run slow!"}, {"speaker": "Red Crab", "text": "I can't keep up!"}, {"speaker": "Star Crab", "text": "Come on team!"}],
+      "duration": 5
+    },
+    {
+      "scene_number": 2,
+      "character_images": ["output/images/characters/character_1_1.png", "output/images/characters/character_2_1.png", "output/images/characters/character_3_1.png", "output/images/characters/character_4_1.png", "output/images/characters/character_5_1.png"],
+      "visual_prompt": "All five supplied colorful cartoon heroes run together through Dublin's Temple Bar district, passing iconic colorful pub fronts, rain-slick cobblestones, and warm window light under an Irish overcast sky. Keep green G-Crab, red crab, purple blob, blue alien, and yellow star crab visible together in the same composition, running shoulder to shoulder.",
+      "motion_prompt": "The complete five-character team runs together through Temple Bar, matching pace while exchanging looks and gestures. Purple Blob anxiously speaks to Blue Alien, Blue Alien smiles back, and G-Crab leads. Animate clear mouth shapes, lips moving and opening for the active speakers while they run; capes, claws, and feet move dynamically; smooth front three-quarter tracking shot.",
+      "dialogue": [{"speaker": "Purple Blob", "text": "Run slow! Please, run slow!"}, {"speaker": "Blue Alien", "text": "We're doing great!"}, {"speaker": "G-Crab", "text": "Keep the pace!"}],
+      "duration": 5
+    },
+    {
+      "scene_number": 3,
+      "character_images": ["output/images/characters/character_1_1.png", "output/images/characters/character_2_1.png", "output/images/characters/character_3_1.png", "output/images/characters/character_4_1.png", "output/images/characters/character_5_1.png"],
+      "visual_prompt": "A cohesive five-character group runs together past Dublin streets near the River Liffey and Temple Bar. Purple Blob looks back worriedly while green G-Crab, struggling red crab, friendly blue alien, and cheerful yellow star crab stay beside it. All five original supplied designs remain visible in a cinematic medium-wide group shot.",
+      "motion_prompt": "All five run forward as a group, then Purple Blob glances back over its shoulder with concern while Red Crab answers and Star Crab scans the street. Keep them together in frame. Give the speaking characters expressive open mouths and precise visible lip movements as they speak to one another during the run; lively claws, feet, capes, and a subtle orbiting camera.",
+      "dialogue": [{"speaker": "Purple Blob", "text": "Do you hear that?"}, {"speaker": "Red Crab", "text": "Just keep running!"}, {"speaker": "Star Crab", "text": "I don't see anything!"}],
+      "duration": 5
+    },
+    {
+      "scene_number": 4,
+      "character_images": ["output/images/characters/character_1_1.png", "output/images/characters/character_2_1.png", "output/images/characters/character_3_1.png", "output/images/characters/character_4_1.png", "output/images/characters/character_5_1.png"],
+      "visual_prompt": "All five original cartoon superhero characters run together down Dublin's Grafton Street past market stalls and warm pub lights. Blue Alien and Star Crab are talking while running alongside green G-Crab, Red Crab, and Purple Blob; retain every character's supplied appearance and keep the whole team together in a front-facing medium-wide group composition.",
+      "motion_prompt": "The five-character team keeps running together toward camera. Blue Alien turns and talks to Star Crab; Star Crab answers, and G-Crab responds while the other two stay in stride. Strong character animation: clear mouth opening, articulated lip movements and expressive faces for each speaker, natural running cycles, bouncing claws and flowing cape; steady front tracking camera.",
+      "dialogue": [{"speaker": "Blue Alien", "text": "Run slow, buddy, run slow!"}, {"speaker": "Star Crab", "text": "Yeah, run slow!"}, {"speaker": "G-Crab", "text": "That's the plan!"}],
+      "duration": 5
+    },
+    {
+      "scene_number": 5,
+      "character_images": ["output/images/characters/character_1_1.png", "output/images/characters/character_2_1.png", "output/images/characters/character_3_1.png", "output/images/characters/character_4_1.png", "output/images/characters/character_5_1.png"],
+      "visual_prompt": "Epic heroic group shot on O'Connell Street in Dublin with the Spire and wet street reflections: green G-Crab, red crab, purple blob, blue alien, and yellow star-shaped crab all run together directly toward camera as one united colorful team. Preserve all five supplied character identities and put every one of them clearly in frame.",
+      "motion_prompt": "All five characters run together toward the camera in an epic final team shot, then lean in as a united group. G-Crab speaks first and the whole team calls out together. Best-quality expressive animation: every character's mouth visibly opens and lips articulate the words, synchronized group reaction, energetic running cycles, pumping claws, flowing cape, and a dramatic camera pull-back.",
+      "dialogue": [{"speaker": "G-Crab", "text": "Everyone together, run slow!"}, {"speaker": "All", "text": "Run slow!"}],
+      "duration": 5
+    }
+  ]
+}
