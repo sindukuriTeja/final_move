@@ -19,6 +19,7 @@ import requests
 import base64
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+import math
 import io
 
 from core.config import Config
@@ -158,8 +159,18 @@ class CompositePipeline:
 
         if response.status_code == 200:
             data = response.json()
-            # NVIDIA API returns b64_json in the response
-            image_b64 = data.get("b64_json") or data.get("image") or data.get("result", {}).get("b64_json")
+            # NVIDIA API returns b64_json inside a 'data' array of objects.
+            # Example response: {"data": [{"b64_json": "..."}]}
+            # Fallback to older/alternative response shapes if needed.
+            image_b64 = None
+            if isinstance(data.get("data"), list) and len(data["data"]) > 0:
+                image_b64 = data["data"][0].get("b64_json")
+            if not image_b64:
+                image_b64 = data.get("b64_json")
+            if not image_b64:
+                image_b64 = data.get("image")
+            if not image_b64:
+                image_b64 = data.get("result", {}).get("b64_json")
             if image_b64:
                 image_data = base64.b64decode(image_b64)
                 output_path.write_bytes(image_data)
@@ -228,135 +239,76 @@ class CompositePipeline:
         # Build FFmpeg command
         inputs = ["-y", "-loop", "1", "-t", str(duration), "-i", str(bg_path)]
 
-        filters = []
-        filter_inputs = ""
-
-        # Background is [0:v]
-        for i, (char, pos) in enumerate(zip(char_images, char_positions)):
+        # Add each character as a separate input
+        for char in char_images:
             inputs.extend(["-loop", "1", "-t", str(duration), "-i", char["path"]])
-            input_idx = i + 1
 
-            # Running animation filter:
-            # - Scale character to fit
-            # - Animate position (horizontal movement + vertical bounce)
-            # - Add slight rotation for body lean
+        # Build the filter graph properly.
+        # FFmpeg overlay is a TWO-INPUT filter: [main][overlay]overlay=x:y[out]
+        # We chain them: bg -> char0 -> char1 -> char2 -> char3 -> char4
+        #
+        # Step 1: Scale each character and convert to RGBA
+        # Step 2: Overlay each scaled character onto the accumulated result
+        #
+        # Label convention:
+        #   [0:v]         = background
+        #   [scaled{i}]    = scaled character i
+        #   [out{i}]       = accumulated result after overlaying character i
+        #
+        # Graph:
+        #   [1:v]scale=...,format=rgba[scaled0];
+        #   [0:v][scaled0]overlay=x:y[out0];
+        #   [2:v]scale=...,format=rgba[scaled1];
+        #   [out0][scaled1]overlay=x:y[out1];
+        #   ...
+
+        filter_parts = []
+        for i, (char, pos) in enumerate(zip(char_images, char_positions)):
+            input_idx = i + 1
             scale_w = int(char["width"] * pos["scale"])
             scale_h = int(char["height"] * pos["scale"])
-
-            # Bounce frequency: ~4 bounces per second (running cadence)
-            # Horizontal speed: pixels per second
             h_speed = (pos["x_end"] - pos["x_start"]) / duration
-            bounce_amp = 15  # pixels of vertical bounce
-            rotation_lean = 5  # degrees of body lean
+            bounce_amp = 15
+            delay = pos["delay"]
 
-            filter_str = (
-                f"[{input_idx}:v]"
-                f"scale={scale_w}:{scale_h},"
-                f"format=rgba,"
-                f"colorchannelmixer=aa=0:"  # Ensure transparency
-                f"overlay="
-                f"eval=expr:x='min(max({pos['x_start']}+{h_speed}*t,0),1280-{scale_w})':"
-                f"y='{pos['y']}+sin(t*8)*{bounce_amp}'"
-                f"[char{i}]"
+            # Build the animated x/y expressions
+            x_expr = (
+                f"if(gte(t,{delay}),"
+                f"min(max({pos['x_start']}+{h_speed}*(t-{delay}),0),1280-{scale_w}),"
+                f"-{scale_w})"
             )
-            filters.append(filter_str)
+            y_expr = f"{pos['y']}+sin((t-{delay})*8)*{bounce_amp}"
 
-        # Chain all character overlays onto background
-        if filters:
-            # Start with background
-            chained = "[0:v]"
-            for i, f in enumerate(filters):
-                # Parse the output label from the filter
-                output_label = f"[char{i}]"
-                # For chaining, we need to overlay each character
-                if i == 0:
-                    chained = f"{chained}{f[:-1]}[bg0]"
-                    chained = f"[bg0]{f.split('[char0]')[1]}" if "[char0]" in f else chained
-                else:
-                    # Overlay this character on the accumulated result
-                    prev_label = f"[bg{i-1}]" if i > 1 else "[bg0]"
+            # Step 1: Scale this character to RGBA
+            filter_parts.append(
+                f"[{input_idx}:v]scale={scale_w}:{scale_h},format=rgba[scaled{i}];"
+            )
 
-            # Simpler approach: use a single complex filter
-            overlay_parts = []
-            for i, (char, pos) in enumerate(zip(char_images, char_positions)):
-                input_idx = i + 1
-                scale_w = int(char["width"] * pos["scale"])
-                scale_h = int(char["height"] * pos["scale"])
-                h_speed = (pos["x_end"] - pos["x_start"]) / duration
-                bounce_amp = 15
-                delay = pos["delay"]
+            # Step 2: Overlay onto the accumulated result
+            if i == 0:
+                main_label = "[0:v]"
+            else:
+                main_label = f"[out{i-1}]"
 
-                overlay_parts.append(
-                    f"[{input_idx}:v]scale={scale_w}:{scale_h},format=rgba,"
-                    f"overlay="
-                    f"eval=expr:x='if(gte(t,{delay}),min(max({pos['x_start']}+{h_speed}*(t-{delay}),0),1280-{scale_w}),-{scale_w})':"
-                    f"y='{pos['y']}+sin((t-{delay})*8)*{bounce_amp}'"
-                    f"[c{i}]"
-                )
+            filter_parts.append(
+                f"{main_label}[scaled{i}]overlay="
+                f"eval=expr:x='{x_expr}':y='{y_expr}'[out{i}];"
+            )
 
-            # Chain overlays: bg -> char0 -> char1 -> ... -> char4
-            result = "[0:v]"
-            for i, part in enumerate(overlay_parts):
-                if i == 0:
-                    # First overlay on background
-                    chained_filter = f"{result}{part}"
-                    result = "[c0]"
-                else:
-                    # Overlay next character on accumulated result
-                    prev = f"[c{i-1}]" if i > 0 else result
-                    # Extract the overlay part and apply to previous result
-                    overlay_expr = part.split(f"[c{i-1}]")[-1] if f"[c{i-1}]" in part else part
-                    result = f"[c{i}]"
+        filter_graph = "".join(filter_parts).rstrip(";")
+        final_label = f"[out{len(char_images) - 1}]"
 
-            # Final approach: build complete filter graph
-            filter_graph = ""
-            for i, (char, pos) in enumerate(zip(char_images, char_positions)):
-                input_idx = i + 1
-                scale_w = int(char["width"] * pos["scale"])
-                scale_h = int(char["height"] * pos["scale"])
-                h_speed = (pos["x_end"] - pos["x_start"]) / duration
-                bounce_amp = 15
-                delay = pos["delay"]
-
-                if i == 0:
-                    # First character overlaid on background
-                    filter_graph += (
-                        f"[{input_idx}:v]scale={scale_w}:{scale_h},format=rgba,"
-                        f"overlay="
-                        f"eval=expr:x='if(gte(t,{delay}),min(max({pos['x_start']}+{h_speed}*(t-{delay}),0),1280-{scale_w}),-{scale_w})':"
-                        f"y='{pos['y']}+sin((t-{delay})*8)*{bounce_amp}'"
-                        f"[bg0];"
-                    )
-                else:
-                    prev_label = f"[bg{i-1}]"
-                    filter_graph += (
-                        f"[{input_idx}:v]scale={scale_w}:{scale_h},format=rgba,"
-                        f"{prev_label}overlay="
-                        f"eval=expr:x='if(gte(t,{delay}),min(max({pos['x_start']}+{h_speed}*(t-{delay}),0),1280-{scale_w}),-{scale_w})':"
-                        f"y='{pos['y']}+sin((t-{delay})*8)*{bounce_amp}'"
-                        f"[bg{i}];"
-                    )
-
-            final_label = f"[bg{len(char_images)-1}]"
-            filter_graph = filter_graph.rstrip(";")
-
-            cmd = inputs + [
-                "-filter_complex", filter_graph,
-                "-map", f"{final_label}",
-                "-c:v", "libx264",
-                "-preset", "fast",
-                "-crf", "18",
-                "-pix_fmt", "yuv420p",
-                "-r", "24",
-                "-t", str(duration),
-                str(output_path),
-            ]
-        else:
-            cmd = inputs + [
-                "-c:v", "libx264",
-                "-t", str(duration),
-                str(output_path),
-            ]
+        cmd = inputs + [
+            "-filter_complex", filter_graph,
+            "-map", f"{final_label}",
+            "-c:v", "libx264",
+            "-preset", "fast",
+            "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-r", "24",
+            "-t", str(duration),
+            str(output_path),
+        ]
 
         self.logger.info(f"Running FFmpeg composite...")
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
@@ -370,40 +322,49 @@ class CompositePipeline:
             return output_path
 
     def _simple_composite(self, bg_path, char_images, output_path, duration):
-        """Fallback: simple static composite with basic animation."""
+        """Fallback: simple static composite with basic animation using PIL + FFmpeg."""
         self.logger.info("Using simple composite fallback...")
 
         # Generate frames using Python PIL
-        bg = Image.open(bg_path).resize((1280, 720))
+        bg = Image.open(bg_path).resize((1280, 720)).convert("RGBA")
 
-        frames = []
         fps = 24
         total_frames = int(duration * fps)
 
-        for frame in range(total_frames):
-            t = frame / fps
+        # Pre-load and scale all character images once (not per-frame)
+        char_data = []
+        for i, char in enumerate(char_images):
+            char_img = Image.open(char["path"]).convert("RGBA")
+            scale = 0.3 + (i * 0.02)
+            new_w = int(char_img.width * scale)
+            new_h = int(char_img.height * scale)
+            char_resized = char_img.resize((new_w, new_h), Image.LANCZOS)
+            char_data.append({
+                "img": char_resized,
+                "w": new_w,
+                "h": new_h,
+                "x_start": 100 + (i * 80),
+                "x_end": 900 - (i * 50),
+                "y_base": 350 + (i * 10),
+                "phase": i * 0.5,
+            })
+
+        frames = []
+        for frame_idx in range(total_frames):
+            t = frame_idx / fps
             img = bg.copy()
 
-            for i, char in enumerate(char_images):
-                char_img = Image.open(char["path"]).convert("RGBA")
-
-                # Running animation
-                scale = 0.3 + (i * 0.02)
-                new_w = int(char_img.width * scale)
-                new_h = int(char_img.height * scale)
-                char_resized = char_img.resize((new_w, new_h))
-
-                # Position: horizontal movement + vertical bounce
-                x_start = 100 + (i * 80)
-                x_end = 900 - (i * 50)
-                x = int(x_start + ((x_end - x_start) / duration) * t)
-                y = 350 + int(15 * ((t * 8 + i * 0.5) % 3.14))
+            for cd in char_data:
+                # Horizontal: linear movement from x_start to x_end
+                x = int(cd["x_start"] + ((cd["x_end"] - cd["x_start"]) / duration) * t)
+                # Vertical: smooth sine bounce (not modulo)
+                y = int(cd["y_base"] + 15 * math.sin(t * 8 + cd["phase"]))
 
                 # Clamp position
-                x = max(0, min(1280 - new_w, x))
-                y = max(0, min(720 - new_h, y))
+                x = max(0, min(1280 - cd["w"], x))
+                y = max(0, min(720 - cd["h"], y))
 
-                img.paste(char_resized, (x, y), char_resized)
+                img.paste(cd["img"], (x, y), cd["img"])
 
             frames.append(img)
 
@@ -416,7 +377,7 @@ class CompositePipeline:
 
         cmd = [
             self.ffmpeg, "-y",
-            "-r", "24",
+            "-r", str(fps),
             "-i", str(temp_dir / "frame_%04d.png"),
             "-c:v", "libx264",
             "-preset", "fast",

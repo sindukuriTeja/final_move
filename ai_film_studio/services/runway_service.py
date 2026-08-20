@@ -20,6 +20,7 @@ class RunwayService:
     """Runway Video Generation Service."""
 
     IMAGE_TO_VIDEO_URL = "https://api.dev.runwayml.com/v1/image_to_video"
+    TEXT_TO_VIDEO_URL = "https://api.dev.runwayml.com/v1/text_to_video"
     TASK_STATUS_URL = "https://api.dev.runwayml.com/v1/tasks/{task_id}"
     TASK_OUTPUT_URL = "https://api.dev.runwayml.com/v1/tasks/{task_id}/output"
     VERSION_HEADER = "2024-11-06"
@@ -88,8 +89,10 @@ class RunwayService:
         if image_path and image_path.exists():
             logger.video(f"Encoding image to base64: {image_path}")
             payload["promptImage"] = self._image_to_base64(image_path)
+            endpoint = self.IMAGE_TO_VIDEO_URL
             logger.video("Using image-to-video mode")
         else:
+            endpoint = self.TEXT_TO_VIDEO_URL
             logger.video("Using text-to-video mode")
 
         last_error = None
@@ -99,7 +102,7 @@ class RunwayService:
                 logger.video(f"Prompt: {prompt[:100]}...")
 
                 response = requests.post(
-                    self.IMAGE_TO_VIDEO_URL,
+                    endpoint,
                     headers=self.headers,
                     json=payload,
                     timeout=120,

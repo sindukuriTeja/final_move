@@ -19,13 +19,14 @@ env/
 ENV/
 
 # Generated output (large binary files)
-ai_film_studio/output/images/
-ai_film_studio/output/videos/
-ai_film_studio/output/audio/
-ai_film_studio/output/final/
-ai_film_studio/output/dublin_run/videos/
-ai_film_studio/output/dublin_run/audio/
-ai_film_studio/output/dublin_run/backgrounds/
+ai_film_studio/output/
+output/
+*.mp4
+*.mp3
+*.wav
+*.png
+*.jpg
+*.jpeg
 
 # Log files
 *.log
@@ -39,3 +40,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Large media files at root
+*.pdf
+*.mp4

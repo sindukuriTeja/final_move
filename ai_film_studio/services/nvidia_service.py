@@ -4,6 +4,7 @@ The supplied PDF character art is encoded and sent as the source image.  This
 service never creates a character from a text-only request.
 """
 import base64
+import json
 import time
 from pathlib import Path
 import requests
@@ -33,12 +34,55 @@ class NVIDIAService:
 
     @staticmethod
     def _response_image(data: dict) -> bytes:
-        if data.get("artifacts"):
-            value = data["artifacts"][0].get("base64")
-            if value: return base64.b64decode(value)
-        if data.get("data"):
-            value = data["data"][0].get("b64_json")
-            if value: return base64.b64decode(value)
+        """Extract base64 image bytes from an NVIDIA API response.
+
+        The NVIDIA NIM API returns images in several possible shapes depending
+        on the model endpoint.  We try the most common layouts first:
+
+        1. ``{"data": [{"b64_json": "..."}]}``  — standard OpenAI-compatible shape
+        2. ``{"artifacts": [{"base64": "..."}]}`` — some NIM endpoints
+        3. ``{"choices": [{"message": {"content": "..."}}]}`` — chat-style endpoints
+           (content may be a JSON string containing ``b64_json``)
+        """
+        # 1. Standard data array (most common for FLUX)
+        items = data.get("data")
+        if isinstance(items, list) and items:
+            value = items[0].get("b64_json")
+            if value:
+                return base64.b64decode(value)
+
+        # 2. Artifacts array
+        items = data.get("artifacts")
+        if isinstance(items, list) and items:
+            value = items[0].get("base64")
+            if value:
+                return base64.b64decode(value)
+
+        # 3. Top-level b64_json (older endpoints)
+        value = data.get("b64_json")
+        if value:
+            return base64.b64decode(value)
+
+        # 4. result.b64_json
+        result = data.get("result")
+        if isinstance(result, dict):
+            value = result.get("b64_json")
+            if value:
+                return base64.b64decode(value)
+
+        # 5. Chat-style: choices[].message.content may contain JSON with b64_json
+        choices = data.get("choices")
+        if isinstance(choices, list) and choices:
+            content = choices[0].get("message", {}).get("content", "")
+            if content:
+                try:
+                    inner = json.loads(content)
+                    value = inner.get("b64_json")
+                    if value:
+                        return base64.b64decode(value)
+                except (json.JSONDecodeError, TypeError):
+                    pass
+
         raise ValueError(f"NVIDIA response contains no image bytes (keys: {list(data)})")
 
     def compose_scene(self, source_image: Path, visual_prompt: str, output_path: Path, *, retry: int = 3) -> Path:

@@ -3,9 +3,13 @@ AI Film Studio - Logging Utility
 Provides consistent, color-coded logging across the pipeline.
 """
 
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
+
+# Regex to strip all ANSI escape sequences (SGR, cursor, etc.)
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
 
 
 class Logger:
@@ -64,9 +68,10 @@ class Logger:
         print(formatted, flush=True)
 
         if self.log_file:
-            # Write plain text (no colors) to file
+            # Write plain text (no ANSI color codes) to file
+            plain = _ANSI_RE.sub("", formatted)
             with open(self.log_file, "a") as f:
-                f.write(formatted.replace("\033[0m", "").replace("\033[1m", "").replace("\033[91m", "").replace("\033[92m", "").replace("\033[93m", "").replace("\033[94m", "").replace("\033[95m", "").replace("\033[96m", "").replace("\033[97m", "") + "\n")
+                f.write(plain + "\n")
 
     def init(self, message):
         self.log(message, "INIT")

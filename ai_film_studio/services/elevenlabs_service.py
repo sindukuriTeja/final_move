@@ -8,6 +8,7 @@ Endpoint: https://api.elevenlabs.io/v1/text-to-speech/:voice_id
 """
 
 import os
+import shutil
 import subprocess
 import time
 import requests
@@ -15,6 +16,23 @@ from pathlib import Path
 
 from core.config import Config
 from core.logger import logger
+
+
+def _find_ffmpeg() -> str:
+    """Find ffmpeg binary — prefer system ffmpeg, fall back to imageio_ffmpeg."""
+    path = shutil.which("ffmpeg")
+    if path:
+        return path
+    # Try imageio_ffmpeg bundled binary
+    try:
+        import imageio_ffmpeg
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+        if Path(exe).exists():
+            return exe
+    except Exception:
+        pass
+    # Last resort: assume ffmpeg is on PATH (will raise a clear error if not)
+    return "ffmpeg"
 
 
 class ElevenLabsService:
@@ -148,12 +166,7 @@ class ElevenLabsService:
         output_dir = Path(output_dir or Config.AUDIO_DIR)
         output_dir.mkdir(parents=True, exist_ok=True)
         voice_map = voice_map or {}
-        ffmpeg = os.getenv(
-            "FFMPEG_BINARY",
-            "/opt/sandbox/env/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2",
-        )
-        if not Path(ffmpeg).is_file():
-            ffmpeg = "ffmpeg"
+        ffmpeg = os.getenv("FFMPEG_BINARY", "").strip() or _find_ffmpeg()
         audio_paths = []
 
         for index, scene in enumerate(scenes, 1):
