@@ -1,0 +1,41 @@
+# Secrets — never commit
+.env
+ai_film_studio/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+venv/
+.venv/
+env/
+ENV/
+
+# Generated output (large binary files)
+ai_film_studio/output/images/
+ai_film_studio/output/videos/
+ai_film_studio/output/audio/
+ai_film_studio/output/final/
+ai_film_studio/output/dublin_run/videos/
+ai_film_studio/output/dublin_run/audio/
+ai_film_studio/output/dublin_run/backgrounds/
+
+# Log files
+*.log
+*.pid
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
