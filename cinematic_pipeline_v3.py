@@ -12,7 +12,7 @@ Key improvements over v2:
    waveform. This makes it visually obvious the voice is coming from that
    character's mouth.
 
-3. SCRIPT-DRIVEN — Loads scenes from a JSON template file (dublin_chase_script.json)
+3. SCRIPT-DRIVEN — Loads scenes from a JSON template file (dublin_run_script.json)
    instead of hard-coded scenes. Swap scripts to produce different films.
 
 Pipeline:
@@ -113,9 +113,9 @@ class ImprovedCinematicPipeline:
         self.ffmpeg = self.composer.ffmpeg or _find_ffmpeg()
         self.nvidia_api_key = Config.NVIDIA_API_KEY
 
-        # Load script
+        # Load script - FIX: use correct filename dublin_run_script.json
         if script_path is None:
-            script_path = self.root / "templates" / "dublin_chase_script.json"
+            script_path = self.root / "templates" / "dublin_run_script.json"
         self.script_path = Path(script_path)
         self.logger.info(f"Loading script from {self.script_path}")
         with open(self.script_path) as f:
@@ -452,49 +452,20 @@ class ImprovedCinematicPipeline:
                 if line["start"] <= t <= line["start"] + line["duration"]:
                     speaker = line["speaker"]
                     color = self.CHAR_COLORS.get(speaker, (255, 255, 255))
-                    mouth_pos = self.CHAR_MOUTH_POSITIONS.get(speaker, (640, 400))
+                    pos = self.CHAR_MOUTH_POSITIONS.get(speaker, (640, 400))
 
-                    # Pulsing glow effect — simulates mouth movement
-                    progress = (t - line["start"]) / max(line["duration"], 0.01)
-                    # Multiple sine waves for natural mouth movement feel
-                    pulse = (math.sin(progress * math.pi * 8) * 0.3 + 0.7)
-                    # Envelope: fade in/out at edges of speech
-                    envelope = math.sin(progress * math.pi)
-                    intensity = pulse * envelope
+                    # Pulsing glow effect
+                    progress = (t - line["start"]) / line["duration"]
+                    pulse = 0.5 + 0.5 * math.sin(progress * math.pi * 4)
+                    radius = int(20 + 15 * pulse)
 
-                    glow_size = int(25 + 15 * intensity)
-                    alpha = int(180 * intensity)
-
-                    # Draw concentric glow circles at mouth position
-                    for r in range(glow_size, 0, -3):
-                        a = int(alpha * (r / glow_size))
-                        if a > 0:
-                            draw.ellipse(
-                                [mouth_pos[0] - r, mouth_pos[1] - r,
-                                 mouth_pos[0] + r, mouth_pos[1] + r],
-                                fill=(*color, a)
-                            )
-
-                    # Draw speaker name label above mouth
-                    label_y = mouth_pos[1] - glow_size - 25
-                    try:
-                        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18)
-                    except (OSError, IOError):
-                        font = ImageFont.load_default()
-
-                    bbox = draw.textbbox((0, 0), speaker, font=font)
-                    tw = bbox[2] - bbox[0]
-                    th = bbox[3] - bbox[1]
-                    label_x = mouth_pos[0] - tw // 2
-                    label_y = mouth_pos[1] - glow_size - th - 8
-
-                    # Label background
-                    draw.rounded_rectangle(
-                        [label_x - 6, label_y - 2, label_x + tw + 6, label_y + th + 2],
-                        radius=4, fill=(*color, int(150 * intensity))
-                    )
-                    # Label text
-                    draw.text((label_x, label_y), speaker, fill=(255, 255, 255, 255), font=font)
+                    # Draw concentric glow circles
+                    for r in range(radius, 0, -3):
+                        alpha = int(200 * (r / radius) * pulse * 0.4)
+                        draw.ellipse(
+                            [pos[0] - r, pos[1] - r, pos[0] + r, pos[1] + r],
+                            fill=(*color, alpha)
+                        )
 
             glow_frames.append(img)
 
@@ -503,11 +474,6 @@ class ImprovedCinematicPipeline:
         glow_sequence_dir.mkdir(exist_ok=True)
         for i, frame in enumerate(glow_frames):
             frame.save(glow_sequence_dir / f"glow_{i:04d}.png", "PNG")
-
-        self.logger.info(f"  Generated {total_frames} mouth-glow frames")
-
-        # --- Create subtitle file ---
-        ass_path = self._create_ass_subtitles(scene_num, timed_lines)
 
         # --- Build FFmpeg command with mouth-glow overlay ---
         # We'll use the glow PNG sequence as an overlay on the video

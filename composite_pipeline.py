@@ -416,14 +416,24 @@ class CompositePipeline:
                 text = line["text"]
                 voice_id = self.VOICE_MAP.get(speaker, self.VOICE_MAP["G-Crab"])
 
+                # FIX: ElevenLabs outputs MP3, so we generate MP3 then convert to WAV
+                raw_clip = self.audio_dir / f"scene_{scene_num:03d}_{line_num+1:02d}_{speaker}.source.mp3"
                 clip_path = self.audio_dir / f"scene_{scene_num:03d}_{line_num+1:02d}_{speaker}.wav"
 
                 try:
+                    # Generate speech (outputs MP3)
                     self.elevenlabs.generate_speech(
                         text=text,
-                        output_path=clip_path,
+                        output_path=raw_clip,
                         voice_id=voice_id,
                     )
+                    # FIX: Convert MP3 to WAV for consistent concatenation
+                    subprocess.run(
+                        [self.ffmpeg, "-y", "-i", str(raw_clip),
+                         "-ar", "44100", "-ac", "2", str(clip_path)],
+                        check=True, capture_output=True, text=True, timeout=30,
+                    )
+                    raw_clip.unlink(missing_ok=True)
                     speaker_clips.append(clip_path)
                     self.logger.info(f"  ✓ {speaker}: \"{text}\"")
                 except Exception as e:

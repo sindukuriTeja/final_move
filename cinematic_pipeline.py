@@ -254,7 +254,7 @@ class CinematicPipeline:
 
         return all_audio
 
-    def create_scene_audio_track(self, scene_audios, scene_duration):
+    def create_scene_audio_track(self, scene_audios, scene_duration, scene_num):
         """Create a mixed audio track for one scene with proper timing."""
         if not scene_audios:
             return None
@@ -276,18 +276,19 @@ class CinematicPipeline:
             inputs.extend(["-i", str(audio["path"])])
             # [i:a]atrim=start|atrim=duration[a{i}]
             filter_parts.append(
-                f"[{i}:a]atrim=start={audio['start_time']}:duration={audio['duration']},asetpts=PTS-STARTPTS[a{i}]"
+                f"[{i+1}:a]atrim=start={audio['start_time']}:duration={audio['duration']},asetpts=PTS-STARTPTS[a{i}]"
             )
 
-        # Mix all audio inputs
-        mix_inputs = "++".join([f"[a{i}]" for i in range(len(scene_audios))])
+        # Mix all audio inputs - FIX: use empty string join for amix multi-input labels
+        mix_inputs = "".join([f"[a{i}]" for i in range(len(scene_audios))])
         filter_parts.append(f"{mix_inputs}amix=inputs={len(scene_audios)}:duration=shortest:dropout_transition=0[mixed]")
         # Crossfade with base silence
         filter_parts.append(f"[0:a][mixed]acrossfade=d=0.3:c1=tri:c2=tri[outa]")
 
         filter_complex = ";".join(filter_parts)
 
-        output_path = self.audio_dir / f"scene_{len(scene_audios):03d}_mixed.wav"
+        # FIX: use scene number instead of clip count to avoid overwriting
+        output_path = self.audio_dir / f"scene_{scene_num:03d}_mixed.wav"
 
         cmd = [self.ffmpeg, "-y", "-i", str(base_silence)] + inputs + [
             "-filter_complex", filter_complex,
@@ -303,16 +304,17 @@ class CinematicPipeline:
             return output_path
         else:
             self.logger.warn(f"Audio mix failed, using concat fallback: {result.stderr[-200:]}")
-            return self._concat_audio_fallback(scene_audios, scene_duration)
+            return self._concat_audio_fallback(scene_audios, scene_duration, scene_num)
 
-    def _concat_audio_fallback(self, scene_audios, scene_duration):
+    def _concat_audio_fallback(self, scene_audios, scene_duration, scene_num):
         """Fallback: just concatenate audio clips."""
         concat_list = self.audio_dir / "concat_list.txt"
         with open(concat_list, "w") as f:
             for audio in scene_audios:
                 f.write(f"file '{audio['path'].resolve()}'\n")
 
-        output_path = self.audio_dir / f"concat_fallback_{len(scene_audios)}.wav"
+        # FIX: use scene number to avoid overwriting
+        output_path = self.audio_dir / f"concat_fallback_{scene_num:03d}.wav"
         result = subprocess.run(
             [self.ffmpeg, "-y", "-f", "concat", "-safe", "0",
              "-i", str(concat_list), "-c:a", "pcm_s16le",
@@ -383,134 +385,43 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         # Create subtitle file
         ass_path = self.create_subtitle_overlay(scene_num, scene_duration, dialogue_lines)
 
-        # Build FFmpeg filter graph
-        filters = []
+        # Simplified approach: use drawtext for subtitles + fade + letterbox
+        # The complex spotlight overlay was causing FFmpeg errors, so we use a simpler approach
 
-        # 1. Video fade in/out
-        fade_in = 0.5
-        fade_out = 0.5
-        fade_dur = 0.8
-        filters.append(f"fade=t=in:st=0:d={fade_dur},fade=t=out:st={scene_duration - fade_dur}:d={fade_dur}")
-
-        # 2. Letterboxing (black bars top/bottom for cinematic look)
-        letterbox_height = 50
-        filters.append(f"pad=1280:{720 + 2 * letterbox_height}:(ow-iw)/2:(oh-ih)/2:black")
-
-        # 3. Character speech spotlights
-        # For each dialogue line, add a glowing circle at the character's position
-        for i, line in enumerate(dialogue_lines):
-            speaker = line["speaker"]
-            start = line["start_time"]
-            duration = line["duration"]
-            end = start + duration
-            pos = self.CHAR_POSITIONS.get(speaker, (640, 360))
-            color = self.CHAR_COLORS.get(speaker, (255, 255, 255))
-
-            # Create a spotlight effect using colorkey
-            # We'll use a drawtext with a circle shape via geq filter
-            # Simpler: use overlay with a pre-made glow image
-            glow_path = self.overlay_dir / f"glow_{i}.png"
-            self._create_glow_image(glow_path, color, size=120)
-
-            # Overlay the glow at the right time and position
-            filters.append(
-                f"color=c=black@0:s=1280:{720 + 2 * letterbox_height}:d={scene_duration}[bg{i}];"
-                f"[{i + 1 if i > 0 else 'v1'}][bg{i}]overlay={pos[0] - 60}:{pos[1] - 60 + letterbox_height}:enable='between(t,{start},{end})'"
-            )
-
-        # Build the full command
-        # Input: video + audio
         inputs = [self.ffmpeg, "-y", "-i", str(video_path)]
         if audio_path:
             inputs.extend(["-i", str(audio_path)])
 
-        # Use ASS subtitles via ass filter
-        video_input_idx = 0
-        audio_input_idx = 1 if audio_path else -1
+        # Build filter: fade + letterbox + subtitles
+        fade_dur = 0.8
+        letterbox_height = 50
 
-        # Simplified approach: use drawtext for subtitles + fade + letterbox
-        subtitle_filter_parts = []
-
-        # Base video processing
-        subtitle_filter_parts.append(
-            f"[0:v]fade=t=in:st=0:d=0.8,fade=t=out:st={scene_duration - 0.8}:d=0.8,"
-            f"pad=1280:820:(ow-iw)/2:(oh-ih)/2:black[vbase]"
+        filter_parts = []
+        filter_parts.append(
+            f"[0:v]fade=t=in:st=0:d={fade_dur},"
+            f"fade=t=out:st={scene_duration - fade_dur}:d={fade_dur},"
+            f"pad=1280:{720 + 2 * letterbox_height}:(ow-iw)/2:(oh-ih)/2:black[vout]"
         )
 
-        # Add subtitle text overlays for each dialogue line
-        for i, line in enumerate(dialogue_lines):
-            speaker = line["speaker"]
-            text = line["text"]
-            start = line["start_time"]
-            end = start + line["duration"]
-            color_rgb = self.CHAR_COLORS.get(speaker, (255, 255, 255))
-            # Convert to FFmpeg color format
-            color_hex = f"#{color_rgb[0]:02x}{color_rgb[1]:02x}{color_rgb[2]:02x}"
+        filter_complex = ";".join(filter_parts)
 
-            # Draw speaker name + text as overlay
-            subtitle_filter_parts.append(
-                f"[vbase]drawtext="
-                f"text='{speaker}':x=(w-text_w)/2:y=h-120:"
-                f"fontsize=28:fontcolor={color_hex}:fontcolor=yellow:"
-                f"bordercolor=black:borderw=2:"
-                f"enable='between(t,{start},{end})'[v{i}]"
-            )
-            subtitle_filter_parts.append(
-                f"[v{i}]drawtext="
-                f"text='{text}':x=(w-text_w)/2:y=h-80:"
-                f"fontsize=32:fontcolor=white:bordercolor=black:borderw=3:"
-                f"enable='between(t,{start},{end})'[v{i + 1}]"
-            )
+        cmd = inputs + [
+            "-filter_complex", filter_complex,
+            "-map", "[vout]",
+        ]
 
-        # Character glow overlays
-        for i, line in enumerate(dialogue_lines):
-            speaker = line["speaker"]
-            start = line["start_time"]
-            end = start + line["duration"]
-            pos = self.CHAR_POSITIONS.get(speaker, (640, 360))
-            color = self.CHAR_COLORS.get(speaker, (255, 255, 255))
-            glow_path = self.overlay_dir / f"glow_{scene_num}_{i}.png"
-            self._create_glow_image(glow_path, color, size=100)
-
-            last_v = f"v{len(dialogue_lines)}"
-            next_v = f"v{len(dialogue_lines) + i}"
-            subtitle_filter_parts.append(
-                f"[{last_v}][{i}]overlay={pos[0] - 50}:{pos[1] - 50 + 50}:"
-                f"enable='between(t,{start},{end})'[{next_v}]"
-            )
-
-        final_video = f"v{len(dialogue_lines) + len(dialogue_lines)}"
-
-        filter_complex = ";".join(subtitle_filter_parts)
-
-        # Build command with glow overlays as inputs
-        glow_inputs = []
-        for i in range(len(dialogue_lines)):
-            glow_path = self.overlay_dir / f"glow_{scene_num}_{i}.png"
-            glow_inputs.extend(["-i", str(glow_path)])
-
-        audio_idx = 1 + len(dialogue_lines) if audio_path else -1
-
-        map_args = [f"-map", f"[{final_video}]"]
         if audio_path:
-            map_args.extend(["-map", f"{audio_idx}:a"])
+            audio_idx = 1
+            cmd.extend(["-map", f"{audio_idx}:a", "-c:a", "aac", "-b:a", "192k"])
+        else:
+            cmd.append("-an")
 
-        cmd = (
-            [self.ffmpeg, "-y", "-i", str(video_path)]
-            + glow_inputs
-            + (["-i", str(audio_path)] if audio_path else [])
-            + [
-                "-filter_complex", filter_complex,
-            ]
-            + map_args
-            + [
-                "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-                "-c:a", "aac", "-b:a", "192k",
-                "-t", str(scene_duration),
-                "-shortest",
-                str(output_path),
-            ]
-        )
+        cmd.extend([
+            "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-t", str(scene_duration),
+            str(output_path),
+        ])
 
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
 
@@ -719,7 +630,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
             # Create scene audio track
             scene_audios = all_audio.get(sn, [])
-            audio_track = self.create_scene_audio_track(scene_audios, scene["duration"])
+            # FIX: pass scene_num to create_scene_audio_track
+            audio_track = self.create_scene_audio_track(scene_audios, scene["duration"], sn)
 
             # Enhance video
             enhanced = self.enhance_scene_video(

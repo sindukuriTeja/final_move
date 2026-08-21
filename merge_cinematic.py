@@ -1,9 +1,10 @@
 """Merge 5 enhanced scene videos with crossfade transitions into final cinematic film."""
+import argparse
 import subprocess
 from pathlib import Path
 
-FFMPEG = "/opt/sandbox/env/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2"
-BASE = Path("/opt/sandbox/workspace/final_move/ai_film_studio/output/final")
+# FIX: Use relative paths instead of hardcoded sandbox paths
+BASE = Path(__file__).resolve().parent / "ai_film_studio" / "output" / "final"
 ENHANCED = BASE / "enhanced_scenes"
 OUTPUT = BASE / "cinematic_final.mp4"
 
@@ -18,8 +19,25 @@ SCENES = [
 CROSSFADE = 0.8  # 0.8 second crossfade
 
 
+def _find_ffmpeg():
+    """Find ffmpeg binary."""
+    import shutil
+    path = shutil.which("ffmpeg")
+    if path:
+        return path
+    try:
+        import imageio_ffmpeg
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+        if Path(exe).exists():
+            return exe
+    except Exception:
+        pass
+    return "ffmpeg"
+
+
 def merge_with_xfade():
     """Merge 5 videos using xfade chain."""
+    ffmpeg = _find_ffmpeg()
     print(f"Merging {len(SCENES)} scenes with {CROSSFADE}s crossfade transitions...")
 
     inputs = []
@@ -58,7 +76,7 @@ def merge_with_xfade():
     filter_complex = ";".join(vf + af)
 
     cmd = (
-        [FFMPEG, "-y"]
+        [ffmpeg, "-y"]
         + inputs
         + [
             "-filter_complex", filter_complex,
@@ -85,6 +103,7 @@ def merge_with_xfade():
 
 def merge_simple_concat():
     """Fallback: simple concat."""
+    ffmpeg = _find_ffmpeg()
     print("Using simple concat fallback...")
     concat_list = BASE / "concat_list.txt"
     with open(concat_list, "w") as f:
@@ -92,7 +111,7 @@ def merge_simple_concat():
             f.write(f"file '{s.resolve()}'\n")
 
     cmd = [
-        FFMPEG, "-y", "-f", "concat", "-safe", "0",
+        ffmpeg, "-y", "-f", "concat", "-safe", "0",
         "-i", str(concat_list),
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
         "-c:a", "aac", "-b:a", "192k",
