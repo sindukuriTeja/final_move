@@ -1,0 +1,87 @@
+{
+  "title": "Dublin Chase",
+  "description": "Five cartoon heroes eat at a Dublin hotel, notice one friend went missing, find him angry and running alone, then chase after him through Dublin streets yelling 'run fast!'",
+  "settings": {
+    "aspect_ratio": "16:9",
+    "resolution": "1280x720",
+    "fps": 24,
+    "total_duration_target": 25
+  },
+  "voice_map": {
+    "G-Crab": "IKne3meq5aSn9XLyUdCD",
+    "Red Crab": "SOYHLrjzK2X1ezoPC6cr",
+    "Purple Blob": "hpp4J3VqNfWAUOO0d1Us",
+    "Blue Alien": "cgSgspJ2msm6clMCkdW9",
+    "Star Crab": "TX3LPaxmHKxFdv7VOQHJ"
+  },
+  "characters": [
+    {"name": "G-Crab", "color": "green", "description": "green crab with G-emblem cape, leader"},
+    {"name": "Red Crab", "color": "red", "description": "red crab with spiky black hair"},
+    {"name": "Purple Blob", "color": "purple", "description": "purple blob with red claws"},
+    {"name": "Blue Alien", "color": "blue", "description": "blue alien in red tunic with red claws"},
+    {"name": "Star Crab", "color": "yellow", "description": "yellow star-shaped crab"}
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "Eating at the Hotel",
+      "visual_prompt": "All five colorful cartoon characters sitting together at a cozy Dublin hotel restaurant eating dinner. The group includes the green G-Crab with G-emblem cape, red crab with spiky black hair, purple blob with red claws, blue alien in red tunic with red claws, and yellow star-shaped crab. Warm restaurant interior with wooden tables, candles, Irish decor on walls. They are eating and laughing together, food on plates. Preserve every supplied character design exactly.",
+      "motion_prompt": "Five cartoon characters sitting at a restaurant table in Dublin, eating and chatting happily. Green G-Crab raises a glass, red crab takes a big bite, purple blob gestures while talking, blue alien smiles, and star crab laughs. Warm candlelight flickers, steam rises from hot food. Slow gentle camera pan across the table. Cinematic restaurant scene.",
+      "dialogue": [
+        {"speaker": "Blue Alien", "text": "This food is amazing!"},
+        {"speaker": "Star Crab", "text": "Best dinner ever!"},
+        {"speaker": "G-Crab", "text": "We should come back again!"}
+      ],
+      "duration": 5
+    },
+    {
+      "scene_number": 2,
+      "title": "Someone Is Missing",
+      "visual_prompt": "Four colorful cartoon characters standing on a Dublin street looking worried and confused. The group includes the red crab with spiky black hair, purple blob with red claws, blue alien in red tunic with red claws, and yellow star-shaped crab. They are looking around searching for someone. Dublin street background with cobblestones and Georgian buildings. Preserve every supplied character design exactly.",
+      "motion_prompt": "Four cartoon characters standing on a Dublin street looking around worriedly, searching for a missing friend. Purple Blob points in a direction, Blue Alien looks concerned, Red Crab scratches head confused, Star Crab scans the street. Camera slowly zooms in on their worried faces. Dramatic lighting, overcast sky.",
+      "dialogue": [
+        {"speaker": "Purple Blob", "text": "Where is G-Crab?"},
+        {"speaker": "Blue Alien", "text": "He was just here!"},
+        {"speaker": "Red Crab", "text": "Let's find him!"},
+        {"speaker": "Star Crab", "text": "That way, I saw him go that way!"}
+      ],
+      "duration": 5
+    },
+    {
+      "scene_number": 3,
+      "title": "G-Crab Angry and Running",
+      "visual_prompt": "The green G-Crab with G-emblem cape running alone angrily down a Dublin street. He looks furious, fists clenched, cape flowing behind him. The green crab with G-emblem cape is the only character in frame. Dublin street with wet cobblestones and dramatic lighting. Preserve the exact green G-Crab character design.",
+      "motion_prompt": "The green G-Crab with G-emblem cape running alone through Dublin streets, looking very angry and determined. Fists pumping, cape flowing dramatically behind him, jaw set. Camera tracks alongside him at running speed. Rain-slick cobblestones reflect the dramatic sky. Intense cinematic chase energy.",
+      "dialogue": [
+        {"speaker": "G-Crab", "text": "I don't need any of you!"},
+        {"speaker": "G-Crab", "text": "Leave me alone!"}
+      ],
+      "duration": 5
+    },
+    {
+      "scene_number": 4,
+      "title": "The Chase Begins",
+      "visual_prompt": "Four colorful cartoon characters running urgently down Dublin streets chasing after their friend. The group includes the red crab with spiky black hair, purple blob with red claws, blue alien in red tunic with red claws, and yellow star-shaped crab. They look determined and worried, running fast together. Dublin street with Temple Bar in background. Preserve every supplied character design exactly.",
+      "motion_prompt": "Four cartoon characters sprinting through Dublin streets in a chase, yelling and running fast. Red Crab leads the charge, Purple Blob looks worried, Blue Alien shouts directions, Star Crab pumps claws energetically. Camera tracks behind them as they run. Dynamic running animation, energetic movement, dramatic lighting.",
+      "dialogue": [
+        {"speaker": "Blue Alien", "text": "Run fast! He's ahead!"},
+        {"speaker": "Red Crab", "text": "Run fast! Come on!"},
+        {"speaker": "Star Crab", "text": "We have to catch him!"}
+      ],
+      "duration": 5
+    },
+    {
+      "scene_number": 5,
+      "title": "Running Together Again",
+      "visual_prompt": "All five colorful cartoon characters running together down O'Connell Street in Dublin with the Spire monument visible. The group includes the green G-Crab with G-emblem cape, red crab with spiky black hair, purple blob with red claws, blue alien in red tunic with red claws, and yellow star-shaped crab. They are now running as a united team again, all together. Preserve every supplied character design exactly.",
+      "motion_prompt": "All five cartoon characters running together as a united team down Dublin's O'Connell Street toward the camera. Green G-Crab is now running with the group again, smiling. The whole team is in sync, running side by side. Camera pulls back for an epic wide shot with the Spire monument. Golden hour lighting, heroic team moment.",
+      "dialogue": [
+        {"speaker": "G-Crab", "text": "Sorry team, I needed a moment."},
+        {"speaker": "Purple Blob", "text": "We worry about you!"},
+        {"speaker": "Blue Alien", "text": "Run fast, together!"},
+        {"speaker": "Red Crab", "text": "That's better!"}
+      ],
+      "duration": 5
+    }
+  ]
+}
