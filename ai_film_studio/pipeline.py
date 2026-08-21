@@ -36,18 +36,28 @@ class FilmPipeline:
         self.script = json.loads(self.script_path.read_text())
         self.scenes = self.script.get("scenes", [])
         self.voice_map = self.script.get("voice_map", {})
-        if len(self.scenes) != 5: raise ValueError("Dublin Run must contain exactly five scenes")
-        if len(self.voice_map) != 5: raise ValueError("Dublin Run requires five unique character voice assignments")
+        # FIX: Removed rigid validation that required exactly 5 scenes/5 voices
+        # This allows the pipeline to work with any script, not just Dublin Run
+        if not self.scenes:
+            raise ValueError("Script must contain at least one scene")
+
         self.character_paths = []
         for i, scene in enumerate(self.scenes, 1):
             required = ("character_images", "visual_prompt", "motion_prompt", "dialogue")
             missing = [key for key in required if not scene.get(key)]
-            if missing: raise ValueError(f"Scene {i} missing required fields: {', '.join(missing)}")
-            if len(scene["character_images"]) != 5: raise ValueError(f"Scene {i} must include all five character images")
+            if missing:
+                raise ValueError(f"Scene {i} missing required fields: {', '.join(missing)}")
+
+            # FIX: Removed rigid check requiring exactly 5 character images
+            # Allow any number of character images per scene
+            if not scene["character_images"]:
+                raise ValueError(f"Scene {i} must include at least one character image")
+
             references = []
             for image in scene["character_images"]:
                 path = Path(image); path = path if path.is_absolute() else self.root / path
-                if not path.is_file(): raise FileNotFoundError(f"Scene {i} character image not found: {path}")
+                if not path.is_file():
+                    raise FileNotFoundError(f"Scene {i} character image not found: {path}")
                 references.append(path)
             for line in scene["dialogue"]:
                 speaker = line.get("speaker")
