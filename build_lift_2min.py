@@ -2,8 +2,15 @@
 Build "The Lift" as a full 2-minute episode.
 8 scenes × 3 clips each × 5s = 120 seconds.
 Each clip uses a varied motion prompt for visual diversity.
+
+FIXES:
+- Seedance 2.5 model (was gen4.5)
+- Stronger Dublin-specific background prompts
+- Voice audio properly timed within each 15s scene
+- Simple concat merge (no broken xfade chain)
+- Final film assembly: video + audio combined correctly
 """
-import subprocess, os, json, time, requests, base64
+import subprocess, os, json, time, requests, base64, glob
 from pathlib import Path
 from PIL import Image
 import numpy as np
@@ -17,10 +24,10 @@ from services.composer_service import FilmComposer, _find_ffmpeg
 
 Config.validate()
 
-OUT = Path("/opt/sandbox/workspace/ai_film_studio_clone/output/the_lift_2min")
+OUT = Path("/opt/sandbox/workspace/final_move/output/the_lift_2min")
 OUT.mkdir(parents=True, exist_ok=True)
-for d in ["backgrounds", "start_frames", "raw_clips", "scene_videos", "audio", "final"]:
-    (OUT / d).mkdir(exist_ok=True)
+for d in ["backgrounds", "start_frames", "raw_clips", "scene_videos", "audio", "final", "pcm"]:
+    (OUT / d).mkdir(parents=True, exist_ok=True)
 
 FFMPEG = subprocess.check_output(
     ["python3", "-c", "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"],
@@ -32,7 +39,7 @@ runway = RunwayService()
 elevenlabs = ElevenLabsService()
 
 # ── Characters ──────────────────────────────────────────────
-ROOT = Path("/opt/sandbox/workspace/ai_film_studio_clone")
+ROOT = Path("/opt/sandbox/workspace/final_move")
 CHARACTERS = {
     "Anto":    {"img": str(ROOT / "output/images/characters/single/G_Crab.png"),    "color": "green"},
     "Decklan": {"img": str(ROOT / "output/images/characters/single/Star_Crab.png"), "color": "yellow"},
@@ -59,10 +66,12 @@ STYLE = (
 SCENES = [
     {
         "num": 1, "beat": "COLD OPEN",
-        "bg_prompt": "A broken estate lift entrance in a Dublin council estate courtyard, "
-            "concrete walls, peeling paint, a hand-written OUT OF ORDER sign taped "
-            "crooked over the lift doors flapping in the wind, ground-level macro shot, "
-            "real photoreal Dublin, natural overcast Irish light, wide cinematic shot",
+        "bg_prompt": "A broken estate lift entrance on a Dublin Irish council housing estate "
+            "courtyard, grey concrete walls with peeling white paint, a hand-written "
+            "OUT OF ORDER sign taped crooked over the metal lift doors flapping in the "
+            "wind, puddles on the ground, typical Dublin overcast grey sky, ground-level "
+            "macro photography shot, real photoreal Dublin Ireland, natural overcast "
+            "Irish light, wide cinematic composition, Irish housing estate architecture",
         "characters": ["Anto"],
         "positions": {"Anto": {"x": 500, "y": 480, "scale": 0.45}},
         "motion_prompts": [
@@ -75,14 +84,15 @@ SCENES = [
     {
         "num": 2, "beat": "LAUNCH",
         "bg_prompt": "A broken estate lift motor housing visible through a gap in the panel, "
-            "Dublin council estate courtyard, concrete and brick walls, ground-level "
-            "macro photography, natural overcast Irish light, cinematic shot",
+            "Dublin Ireland council estate courtyard, grey concrete and red brick walls, "
+            "typical Irish housing estate, ground-level macro photography, natural "
+            "overcast Irish light, cinematic composition, Dublin Ireland background",
         "characters": ["Anto", "Decklan"],
         "positions": {
             "Anto": {"x": 350, "y": 440, "scale": 0.35},
             "Decklan": {"x": 650, "y": 450, "scale": 0.33},
         },
-        "motion_promposes": [
+        "motion_prompts": [
             f"A small green claymation superhero figure points at a broken lift motor housing with dramatic leader energy. Beside him, a small yellow claymation figure with stalk eyes grins and holds up a card deck, flipping past slides nobody asked for. Stop-motion feel, locked-off camera. {STYLE}",
             f"Close-up on the green figure pointing dramatically at the motor housing, saying 'Phase two.' The yellow figure beside it flips through cards rapidly with a grin. Stop-motion feel, slight camera pan between them. {STYLE}",
             f"The yellow figure shows a card to the green figure who looks at it unimpressed. The yellow figure shrugs cheerfully. Stop-motion feel, animated on twos, poses snap and hold. {STYLE}",
@@ -94,9 +104,10 @@ SCENES = [
     },
     {
         "num": 3, "beat": "ESCALATION 1",
-        "bg_prompt": "Dublin council estate courtyard with broken lift, wide shot showing "
-            "concrete ground, brick walls, overcast sky, ground-level macro photography, "
-            "natural Irish daylight, cinematic composition",
+        "bg_prompt": "Dublin Ireland council estate courtyard with broken lift, wide shot "
+            "showing grey concrete ground, red brick walls, overcast grey Irish sky, "
+            "ground-level macro photography, natural Irish daylight, cinematic composition, "
+            "typical Dublin Ireland housing estate",
         "characters": ["Anto", "Decklan", "Nessa"],
         "positions": {
             "Anto": {"x": 250, "y": 450, "scale": 0.30},
@@ -114,9 +125,10 @@ SCENES = [
     },
     {
         "num": 4, "beat": "ESCALATION 2",
-        "bg_prompt": "Close-up of a broken lift motor housing on a Dublin council estate, "
-            "rusty bolts and concrete bracket, ground-level macro photography, "
-            "natural overcast Irish light, dramatic shadows",
+        "bg_prompt": "Close-up of a broken lift motor housing on a Dublin Ireland council "
+            "estate, rusty bolts and grey concrete bracket, ground-level macro "
+            "photography, natural overcast Irish light, dramatic shadows, Dublin Ireland "
+            "background",
         "characters": ["Anto", "Decklan", "Nessa", "Deirdre"],
         "positions": {
             "Anto": {"x": 200, "y": 430, "scale": 0.27},
@@ -135,9 +147,10 @@ SCENES = [
     },
     {
         "num": 5, "beat": "TURN",
-        "bg_prompt": "Dublin council estate courtyard, wide shot with a painted staircase in "
-            "the background, overcast natural light, ground-level macro photography, "
-            "real photoreal Dublin, cinematic composition",
+        "bg_prompt": "Dublin Ireland council estate courtyard, wide shot with a painted "
+            "staircase in the background, overcast natural Irish light, ground-level "
+            "macro photography, real photoreal Dublin Ireland, cinematic composition, "
+            "typical Irish housing estate architecture",
         "characters": ["Deirdre", "Anto"],
         "positions": {
             "Deirdre": {"x": 400, "y": 420, "scale": 0.38},
@@ -154,9 +167,9 @@ SCENES = [
     },
     {
         "num": 6, "beat": "EMOTIONAL FLOOR",
-        "bg_prompt": "Dublin council estate courtyard ground level, concrete surface with "
-            "scattered clay particles, shallow depth of field, natural overcast "
-            "Irish light, cinematic macro photography",
+        "bg_prompt": "Dublin Ireland council estate courtyard ground level, grey concrete "
+            "surface with scattered clay particles, shallow depth of field, natural "
+            "overcast Irish light, cinematic macro photography, Dublin Ireland background",
         "characters": ["Decklan"],
         "positions": {"Decklan": {"x": 500, "y": 430, "scale": 0.45}},
         "motion_prompts": [
@@ -170,9 +183,10 @@ SCENES = [
     },
     {
         "num": 7, "beat": "BUTTON",
-        "bg_prompt": "Dublin council estate courtyard with a freshly painted EXPRESS STAIRS "
-            "sign on the wall, a giant smartphone visible in the background filming, "
-            "natural overcast Irish light, ground-level macro photography, cinematic composition",
+        "bg_prompt": "Dublin Ireland council estate courtyard with a freshly painted "
+            "EXPRESS STAIRS sign on the grey wall, a giant smartphone visible in the "
+            "background filming, natural overcast Irish light, ground-level macro "
+            "photography, cinematic composition, Dublin Ireland housing estate",
         "characters": ["Gerald"],
         "positions": {"Gerald": {"x": 450, "y": 420, "scale": 0.42}},
         "motion_prompts": [
@@ -186,10 +200,11 @@ SCENES = [
     },
     {
         "num": 8, "beat": "TAG",
-        "bg_prompt": "Close-up of the broken lift door in Dublin council estate, the hand-written "
-            "OUT OF ORDER sign still taped crooked and flapping, a small orange-red "
-            "claw-shaped scuff mark visible low on the door, ground-level macro "
-            "photography, natural overcast Irish light, cinematic final shot",
+        "bg_prompt": "Close-up of the broken lift door in a Dublin Ireland council estate, "
+            "the hand-written OUT OF ORDER sign still taped crooked and flapping, a small "
+            "orange-red claw-shaped scuff mark visible low on the door, ground-level macro "
+            "photography, natural overcast Irish light, cinematic final shot, Dublin Ireland "
+            "background",
         "characters": [],
         "positions": {},
         "motion_prompts": [
@@ -243,7 +258,6 @@ def create_start_frame(bg_path, characters_in_scene, positions, variant=0):
                 min(char_img.width, bbox[2] + pad), min(char_img.height, bbox[3] + pad)
             ))
         pos = positions[cname]
-        # Slight position offset per variant for visual diversity
         x_off = variant * 30
         scale = pos["scale"] * (0.95 + variant * 0.05)
         new_w = max(1, int(char_img.width * scale))
@@ -262,7 +276,7 @@ def gen_background(prompt, scene_num):
         "Content-Type": "application/json",
     }
     url = "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-dev"
-    payload = {"prompt": prompt, "width": 1280, "height": 720, "seed": 200 + scene_num}
+    payload = {"prompt": prompt, "width": 1280, "height": 768, "seed": 200 + scene_num}
     logger.info(f"Scene {scene_num}: generating background...")
     resp = requests.post(url, headers=headers, json=payload, timeout=120)
     if resp.status_code == 200:
@@ -288,12 +302,14 @@ def gen_clip(prompt, start_frame_path, scene_num, clip_num):
     logger.info(f"  Scene {scene_num} Clip {clip_num}: generating...")
     try:
         vp = runway.generate_video(
-            prompt=prompt, image_path=str(start_frame_path),
+            prompt=prompt, image_path=start_frame_path,
             output_path=path, duration=5, retry=2, poll_interval=15,
         )
-        if vp and vp.exists():
-            logger.info(f"    ✓ Saved")
-            return vp
+        if vp:
+            vp = Path(vp) if isinstance(vp, str) else vp
+            if vp.exists():
+                logger.info(f"    ✓ Saved")
+                return vp
     except Exception as e:
         logger.error(f"    ✗ {e}")
     return None
@@ -351,16 +367,15 @@ for scene in SCENES:
 print("\n🔗 STEP 3: Merging clips into 15s scene videos...")
 for scene in SCENES:
     sn = scene["num"]
-    clips = [c for c in clip_paths[sn] if c and c.exists()]
+    clips = [c for c in clip_paths[sn] if c and Path(c).exists()]
     if not clips:
         print(f"  Scene {sn}: NO CLIPS, skipping")
         continue
     dst = OUT / "scene_videos" / f"scene_{sn:03d}.mp4"
-    # Concat clips, normalize to 15s
     list_file = OUT / f"scene_{sn:03d}_list.txt"
     with open(list_file, "w") as f:
         for c in clips:
-            f.write(f"file '{c.resolve()}'\n")
+            f.write(f"file '{Path(c).resolve()}'\n")
     ok = subprocess.run([
         FFMPEG, "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
@@ -383,11 +398,10 @@ for scene in SCENES:
         if af:
             clips.append(af)
     if clips:
-        # Concat dialogue clips
         concat_list = OUT / f"dialogue_{sn:03d}_list.txt"
         with open(concat_list, "w") as f:
             for c in clips:
-                f.write(f"file '{c.resolve()}'\n")
+                f.write(f"file '{Path(c).resolve()}'\n")
         out_audio = OUT / "audio" / f"scene_{sn:03d}_dialogue.wav"
         subprocess.run([
             FFMPEG, "-y", "-f", "concat", "-safe", "0",
@@ -405,31 +419,25 @@ pcm_dir.mkdir(exist_ok=True)
 
 for sn in range(1, 9):
     pcm = OUT / "pcm" / f"scene_{sn:03d}.pcm"
-    # Find dialogue audio for this scene
     dia = next((a for s, a in audio_files if s == sn), None)
-    if dia and dia.exists():
-        # Extract dialogue, pad to 15s
+    if dia and Path(dia).exists():
         subprocess.run([
             FFMPEG, "-y", "-i", str(dia),
             "-af", "apad=pad_dur=15,atrim=0:15",
             "-f", "s16le", "-ar", "44100", "-ac", "2", str(pcm)
         ], capture_output=True, timeout=30)
     else:
-        # Silent 15s
         subprocess.run([
             FFMPEG, "-y", "-f", "lavfi",
             "-i", "anullsrc=r=44100:cl=stereo:d=15",
             "-f", "s16le", str(pcm)
         ], capture_output=True, timeout=30)
 
-# Concat all PCM
 full_pcm = OUT / "pcm" / "full.pcm"
-import glob
 with open(full_pcm, "wb") as out:
     for p in sorted(pcm_dir.glob("scene_*.pcm")):
         out.write(p.read_bytes())
 
-# Convert to m4a
 full_audio = OUT / "audio_full.m4a"
 subprocess.run([
     FFMPEG, "-y", "-f", "s16le", "-ar", "44100", "-ac", "2",
@@ -437,11 +445,9 @@ subprocess.run([
 ], capture_output=True, timeout=60)
 print("  Full audio built")
 
-# ── STEP 6: Merge all 8 scene videos with xfade ─────────────
-print("\n🎞️ STEP 6: Merging 8 scene videos with crossfade transitions...")
+# ── STEP 6: Merge all 8 scene videos (simple concat) ────────
+print("\n🎞️ STEP 6: Merging 8 scene videos...")
 
-# Build xfade chain for 8 scenes of 15s each with 1s crossfade
-# Total = 8*15 - 7*1 = 113s
 scene_videos = []
 for sn in range(1, 9):
     sv = OUT / "scene_videos" / f"scene_{sn:03d}.mp4"
@@ -451,29 +457,57 @@ for sn in range(1, 9):
 if len(scene_videos) < 2:
     print("  ERROR: Not enough scene videos!")
 else:
-    inputs = [f"-i {sv}" for sv in scene_videos]
-    # Build xfade filter
-    xfades = []
-    prev = "v0"
-    offset = 15 - 1  # 14s
-    for i in range(1, len(scene_videos)):
-        xfades.append(f"[{prev}][{i}:v]xfade=transition=fade:duration=1.0:offset={offset:.1f}[xf{i}]")
-        prev = f"xf{i}"
-        offset += 14  # Each subsequent transition is 14s later
+    # Build concat list with absolute paths
+    concat_list = OUT / "final" / "concat_list.txt"
+    with open(concat_list, "w") as f:
+        for sv in scene_videos:
+            f.write(f"file '{sv.resolve()}'\n")
 
-    out_video = OUT / "video_merged.mp4"
-    cmd = [FFMPEG, "-y"] + [str(v) for v in scene_videos] + [
-        "-filter_complex", "; ".join(xfades),
-        "-map", f"[{prev}]",
+    merged_video = OUT / "final" / "merged_video.mp4"
+    ok = subprocess.run([
+        FFMPEG, "-y",
+        "-f", "concat", "-safe", "0",
+        "-i", str(concat_list),
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-        str(out_video)
-    ]
-    ok = subprocess.run(cmd, capture_output=True, text=True, timeout=600).returncode == 0
+        "-avoid_negative_ts", "make_zero",
+        str(merged_video)
+    ], capture_output=True, text=True, timeout=600).returncode == 0
     print(f"  Video merged: {'OK' if ok else 'FAIL'}")
+    concat_list.unlink(missing_ok=True)
 
-    # Trim audio to match video
-    video_dur = float(subprocess.run(
-        [FFMPEG, "-i", str(out_video)], capture_output=True, text=True, timeout=10
-    ).stderr.split("Duration: ")[1].split(",")[0].split(":") if "Duration:" in subprocess.run(
-        [FFMPEG, "-i", str(out_video)], capture_output=True, text=True, timeout=10
-    ).stderr else "113")
+    if ok and merged_video.exists():
+        # ── STEP 7: Combine video + audio into final film ──
+        print("\n🎬 STEP 7: Combining video + audio into final film...")
+        final = OUT / "final" / "the_lift_2min_final.mp4"
+
+        ok2 = subprocess.run([
+            FFMPEG, "-y",
+            "-i", str(merged_video),
+            "-i", str(full_audio),
+            "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "192k",
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-shortest",
+            str(final)
+        ], capture_output=True, text=True, timeout=60).returncode == 0
+
+        if ok2 and final.exists():
+            size = final.stat().st_size
+            print(f"\n✅ FINAL FILM COMPLETE: {size / 1024 / 1024:.1f} MB")
+
+            # Verify
+            result = subprocess.run(
+                [FFMPEG, "-i", str(final)],
+                capture_output=True, text=True, timeout=10
+            )
+            for line in result.stderr.split("\n"):
+                if "Duration" in line or "Stream" in line:
+                    print(f"  {line.strip()}")
+        else:
+            print(f"  ✗ Final merge failed")
+    else:
+        print("  ✗ Video concat failed, skipping final merge")
+
+print("\n" + "=" * 60)
+print("  PIPELINE COMPLETE")
+print("=" * 60)
