@@ -1,33 +1,25 @@
-# API Keys - NEVER commit these
-.env
-
-# Large output files (videos, audio)
+# Large binary outputs
 output/final/*.mp4
-output/final/*.mp3
-output/final/real_videos/
-output/final/enhanced_scenes/
-output/final/videos/
-output/final/audio/*.mp3
-output/final/audio/*.wav
-output/final/audio/*.txt
-output/final/film_no_audio.mp4
-output/final/audio_mix.mp4
-output/final/cinematic_final.mp4
-output/final/real_final_film.mp4
-output/final/final_film.mp4
-
-# Log files
-*.log
-output/**/*.log
+output/the_lift/*.mp4
+output/the_lift/real_videos/*.mp4
+output/the_lift/normalized/*.mp4
+output/the_lift_2min/scene_videos/*.mp4
+output/the_lift_2min/video_merged.mp4
+output/the_lift_2min/final/*.mp4
+output/the_lift_2min/audio/*.wav
+output/the_lift_2min/audio/*.m4a
+output/the_lift_2min/pcm/*.pcm
+output/the_lift_2min/pcm/full.pcm
+output/the_lift/audio/*.wav
+output/the_lift/audio/*.m4a
+output/the_lift/pcm/*.pcm
 
 # Python
 __pycache__/
 *.pyc
-*.pyo
-*.egg-info/
+.env
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
+# Session / temp
+*.log
+loop_*.txt
+*_list.txt
